@@ -2,6 +2,17 @@
 
 Every change, in plain language. Newest first.
 
+## 2.3.1 - no secrets in the build
+
+* No key is compiled into the APK any more, and that is now enforced rather than
+  remembered. The build script clears any key it finds in the environment before
+  building, and after building it scans the finished APK for the shape of a Groq or
+  Fish Audio key. If one is found the build fails instead of publishing it.
+* A new /voiceid command sets the Fish Audio voice model on the phone, the same way
+  /voicekey sets the key, so a cloned Rumi voice can be chosen without a rebuild.
+* One place now rebuilds her voice after either command, so changing the key or the
+  voice takes effect immediately and falls back cleanly if Fish refuses.
+
 ## 2.3.0 - Fish Audio, a real voice
 
 Her voice can now come from Fish Audio instead of a phone engine or a public endpoint.

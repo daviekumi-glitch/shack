@@ -96,6 +96,23 @@ def save_key(key: str) -> None:
     os.environ["GROQ_KEY"] = key
 
 
+def save_voice_id(voice_id: str) -> None:
+    """Remember which Fish Audio voice is Rumi, on the phone only."""
+    path = os.path.join(data_dir(), ".env")
+    lines = []
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as handle:
+            lines = [
+                line for line in handle.readlines()
+                if not line.strip().startswith("FISH_REFERENCE_ID=")
+            ]
+    lines.append(f"FISH_REFERENCE_ID={voice_id}\n")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.writelines(lines)
+    os.environ["FISH_REFERENCE_ID"] = voice_id
+
+
 def save_voice_key(key: str) -> None:
     """Store the Fish Audio key next to the Groq key, and use it immediately."""
     path = os.path.join(data_dir(), ".env")
@@ -685,6 +702,26 @@ class ShackScreen(BoxLayout):
         self.note(answer, "shack")
         self.agent.say(answer)
 
+    def reload_voice(self) -> None:
+        """Rebuild her voice from the key and model currently on the phone."""
+        if self.agent is None:
+            return
+        from shack.config import Config
+
+        config = Config.load()
+        voice = self.agent.voice
+        voice.fish_key = config.fish_key
+        voice.fish_voice = config.fish_voice
+        voice.fish_model = config.fish_model
+        voice._fish = voice._make_fish()
+        if voice._fish is not None:
+            voice.speaker = ("fish", "fish")
+        elif voice.speaker and voice.speaker[0] == "fish":
+            voice.speaker = None
+            voice.speaker = voice._detect_speaker() or (
+                ("http", "online") if voice._make_http() is not None else None
+            )
+
     def sample_voice(self) -> None:
         """Hear her voice without changing it. Rumi stays until /voice says otherwise."""
         if self.agent is None:
@@ -860,6 +897,19 @@ class ShackScreen(BoxLayout):
             self.note(voices.describe_all(), "note")
         elif cmd == "/key":
             self.prompt_for_key()
+        elif cmd == "/voiceid":
+            parts = text.split()
+            if len(parts) > 1:
+                save_voice_id(clean_key(parts[1]))
+                self.reload_voice()
+                self.note("Voice model saved. This is Rumi now.", "note")
+                self.say_with_face("New voice, same me. How does this sound?")
+            else:
+                self.note(
+                    "Paste the Fish Audio model id after the command, like /voiceid abc123, "
+                    "or send me the id and I will build it in.",
+                    "note",
+                )
         elif cmd == "/voicekey":
             parts = text.split(maxsplit=1)
             key = clean_key(parts[1]) if len(parts) > 1 else ""
@@ -871,12 +921,7 @@ class ShackScreen(BoxLayout):
                 )
             else:
                 save_voice_key(key)
-                if self.agent is not None:
-                    self.agent.config.fish_key = key
-                    self.agent.voice.fish_key = key
-                    self.agent.voice._fish = self.agent.voice._make_fish()
-                    if self.agent.voice._fish is not None:
-                        self.agent.voice.speaker = ("fish", "fish")
+                self.reload_voice()
                 self.note("Fish Audio key saved. Say something and I will speak with it.", "note")
         elif cmd == "/test":
             self.check_brain()
