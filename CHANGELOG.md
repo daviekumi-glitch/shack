@@ -2,6 +2,13 @@
 
 Every change, in plain language. Newest first.
 
+## 2.3.3 - the right Rumi
+
+* Her default voice is now "Rumi (KPop Demon Hunters)" from Fish Audio's public
+  library, the most used English Rumi model there (16,000 generations), rather than
+  the first Rumi that happened to work.
+* Still free tier, still no key in the build. /voiceid changes it to any other model.
+
 ## 2.3.2 - Rumi's voice, from the Fish library
 
 * Fish Audio's free tier does not allow creating a cloned voice model, and it rejects
