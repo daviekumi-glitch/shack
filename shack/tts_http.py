@@ -26,6 +26,11 @@ _ENDPOINT = "https://translate.google.com/translate_tts"
 _CHUNK = 170  # the endpoint rejects longer queries
 
 
+def _hash(text: str) -> str:
+    """Short, stable name for a cached sentence."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
 def _split(text: str, limit: int = _CHUNK) -> list[str]:
     """Break a reply into pieces the endpoint accepts, on sentence boundaries."""
     text = " ".join((text or "").split())

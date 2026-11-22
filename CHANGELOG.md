@@ -2,6 +2,23 @@
 
 Every change, in plain language. Newest first.
 
+## 2.3.0 - Fish Audio, a real voice
+
+Her voice can now come from Fish Audio instead of a phone engine or a public endpoint.
+
+* A new speaker fetches each sentence from Fish Audio as an MP3 and plays it through
+  Android's media player, so a phone whose speech engine refuses to start is no
+  longer a problem.
+* Fish Audio is tried first when a key is present. If it refuses or the network drops,
+  she falls back to the device engine and then the online voice, so she is never mute.
+* Sentences are cached on the phone by text and voice, so a repeated line is instant
+  and costs nothing.
+* /voicekey lets you paste a Fish Audio key on the phone; it saves it, rebuilds her
+  voice and speaks with it immediately, no reinstall.
+* The key and a chosen voice can also be baked into the APK at build time, from
+  FISH_AUDIO_API_KEY and FISH_REFERENCE_ID, so a fresh install needs nothing.
+* /sound now tests Fish Audio too and reports whether it spoke.
+
 ## 2.2.0 - a Meta brain, and the reason the engine refused
 
 Her brain is now Meta's Llama 4 Scout, running on Groq, so the thinking is Meta's

@@ -96,6 +96,38 @@ def save_key(key: str) -> None:
     os.environ["GROQ_KEY"] = key
 
 
+def save_voice_key(key: str) -> None:
+    """Store the Fish Audio key next to the Groq key, and use it immediately."""
+    path = os.path.join(data_dir(), ".env")
+    lines = []
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as handle:
+            lines = [
+                line for line in handle.readlines()
+                if not line.strip().startswith(("FISH_AUDIO_API_KEY=", "SHACK_FISH_KEY="))
+            ]
+    lines.append(f"FISH_AUDIO_API_KEY={key}\n")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.writelines(lines)
+    os.environ["FISH_AUDIO_API_KEY"] = key
+
+
+def saved_voice_key() -> str:
+    env = os.environ.get("FISH_AUDIO_API_KEY")
+    if env:
+        return env
+    for folder in (data_dir(), os.getcwd()):
+        try:
+            with open(os.path.join(folder, ".env"), encoding="utf-8") as handle:
+                for line in handle:
+                    if line.strip().startswith("FISH_AUDIO_API_KEY="):
+                        return line.split("=", 1)[1].strip().strip('"').strip("'")
+        except OSError:
+            continue
+    return ""
+
+
 class Picture(KivyImage):
     """Image that keeps its proportions and scales smoothly."""
 
@@ -828,6 +860,24 @@ class ShackScreen(BoxLayout):
             self.note(voices.describe_all(), "note")
         elif cmd == "/key":
             self.prompt_for_key()
+        elif cmd == "/voicekey":
+            parts = text.split(maxsplit=1)
+            key = clean_key(parts[1]) if len(parts) > 1 else ""
+            if not key:
+                self.note(
+                    "Paste your Fish Audio key after the command, like /voicekey abc123, "
+                    "or get one at fish.audio. Her voice switches over straight away.",
+                    "note",
+                )
+            else:
+                save_voice_key(key)
+                if self.agent is not None:
+                    self.agent.config.fish_key = key
+                    self.agent.voice.fish_key = key
+                    self.agent.voice._fish = self.agent.voice._make_fish()
+                    if self.agent.voice._fish is not None:
+                        self.agent.voice.speaker = ("fish", "fish")
+                self.note("Fish Audio key saved. Say something and I will speak with it.", "note")
         elif cmd == "/test":
             self.check_brain()
         elif cmd == "/sound":

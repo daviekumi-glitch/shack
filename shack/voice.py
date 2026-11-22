@@ -76,9 +76,19 @@ class Voice:
         enabled: bool = True,
         rate: int = 0,
         profile: str | VoiceProfile | None = None,
+        fish_key: str = "",
+        fish_voice: str = "",
+        fish_model: str = "s2.1-pro-free",
+        cache_dir=None,
     ) -> None:
         self.enabled = enabled
         self.rate = rate
+        self.fish_key = (fish_key or "").strip()
+        self.fish_voice = (fish_voice or "").strip()
+        self.fish_model = (fish_model or "s2.1-pro-free").strip()
+        self._cache_dir = cache_dir
+        self.last_error = ""
+        self.fish_error = ""
         self.profile: VoiceProfile = (
             profile if isinstance(profile, VoiceProfile) else voices.get(profile)
         )
@@ -86,12 +96,20 @@ class Voice:
         self._android = None
         self._android_tts = None
         self._http = None
+        self._fish = None
         self.android_error = ""
         self.speaker: tuple[str, str] | None = None
 
+        # Fish Audio first: a real voice, not a phone engine reading syllables.
+        self._fish = self._make_fish()
+        if self._fish is not None:
+            self.speaker = ("fish", "fish")
+
         self._android = self._make_android()
         healthy = self._android is not None and getattr(self._android, "ok", False)
-        if healthy:
+        if self.speaker is not None:
+            pass
+        elif healthy:
             self.speaker = ("android", "android")
         else:
             self.speaker = self._detect_speaker()
@@ -142,6 +160,22 @@ class Voice:
         except Exception:  # noqa: BLE001
             return False
 
+    def _make_fish(self):
+        """Fish Audio, when this build or this phone has a key for it."""
+        if not self.fish_key:
+            return None
+        try:
+            from . import tts_fish
+        except Exception:  # noqa: BLE001
+            return None
+        cache = Path(self._cache_dir or os.path.join(tempfile.gettempdir(), "shack-voice"))
+        speaker = tts_fish.make(
+            cache, self.fish_key, self.fish_voice, self.fish_model, speed=self.profile.rate
+        )
+        if speaker is None:
+            self.fish_error = getattr(speaker, "last_error", "") or "Fish Audio would not start"
+        return speaker
+
     @staticmethod
     def _detect_speaker() -> tuple[str, str] | None:
         for name in ("termux-tts-speak", "espeak-ng", "espeak", "spd-say", "say"):
@@ -164,6 +198,11 @@ class Voice:
         """Try every route out loud and report which ones actually produce sound."""
         results: list[tuple[str, bool, str]] = []
         line = "Hi, it is me. This is how I sound."
+        if self._fish is not None:
+            ok = bool(self._fish.say(line))
+            results.append(("Fish Audio", ok, "" if ok else (self._fish.last_error or "no audio")))
+        elif not self.fish_key:
+            results.append(("Fish Audio", False, "no key, add one with /voicekey"))
         if self._android is not None:
             if getattr(self._android, "ok", False):
                 ok = bool(self._android.prove_audio())
@@ -191,6 +230,7 @@ class Voice:
 
     def describe(self) -> str:
         where = {
+            "fish": "Fish Audio",
             "android": "Android",
             "termux-tts-speak": "Termux",
             "plyer-tts": "plyer",
@@ -220,6 +260,19 @@ class Voice:
         if not (self.enabled and self.speaker):
             return
         name, path = self.speaker
+
+        if name == "fish":
+            if self._fish is not None and self._fish.say(text):
+                return
+            # Fish refused or the network dropped: use the best route left
+            self.last_error = getattr(self._fish, "last_error", "") if self._fish else ""
+            for fallback in ("android", "http"):
+                if fallback == "android" and getattr(self._android, "ok", False):
+                    if self._android.say(text):
+                        return
+                if fallback == "http" and self._http is not None and self._http.say(text):
+                    return
+            return
 
         if name == "android":
             if self._android.say(text):

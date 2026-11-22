@@ -60,6 +60,16 @@ def load_dotenv(path: Path) -> None:
             os.environ[key] = value
 
 
+def _builtin_fish() -> tuple[str, str]:
+    """A Fish Audio key and voice compiled into the APK, if the build had them."""
+    try:
+        from . import builtin_key
+
+        return (builtin_key.fish() or "").strip(), (builtin_key.fish_voice() or "").strip()
+    except Exception:  # noqa: BLE001 - older build without the module
+        return "", ""
+
+
 def _builtin_key() -> str:
     """A key compiled into the APK, so the app works the moment it is installed."""
     try:
@@ -74,6 +84,9 @@ def _builtin_key() -> str:
 class Config:
     api_key: str = ""
     model: str = DEFAULT_MODEL
+    fish_key: str = ""
+    fish_voice: str = ""
+    fish_model: str = "s2.1-pro-free"
     data_dir: Path = DEFAULT_DATA_DIR
     history_limit: int = 24
     voice_out: bool = True
@@ -117,6 +130,15 @@ class Config:
         cfg = cls(
             api_key=api_key,
             model=(os.environ.get("SHACK_MODEL") or DEFAULT_MODEL).strip(),
+            fish_key=(
+                os.environ.get("FISH_AUDIO_API_KEY")
+                or os.environ.get("SHACK_FISH_KEY")
+                or _builtin_fish()[0]
+            ).strip(),
+            fish_voice=(
+                os.environ.get("FISH_REFERENCE_ID") or _builtin_fish()[1]
+            ).strip(),
+            fish_model=(os.environ.get("FISH_MODEL") or "s2.1-pro-free").strip(),
             data_dir=data_dir,
             history_limit=_as_int(os.environ.get("SHACK_HISTORY"), 24),
             voice_out=_as_bool(os.environ.get("SHACK_VOICE_OUT"), True),

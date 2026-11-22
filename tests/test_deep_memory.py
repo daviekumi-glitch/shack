@@ -79,3 +79,36 @@ class Identity(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FishVoiceTests(unittest.TestCase):
+    """Fish Audio: the key gate, the cache, and what a refusal looks like."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_no_key_means_no_speaker(self) -> None:
+        from shack import tts_fish
+
+        self.assertIsNone(tts_fish.make(self.dir, "", "voice"))
+
+    def test_speaker_needs_a_key_to_be_usable(self) -> None:
+        from shack.tts_fish import FishSpeaker
+
+        speaker = FishSpeaker(self.dir, "", "voice")
+        self.assertFalse(speaker.ok)
+        self.assertFalse(speaker.say("hello"))
+
+    def test_a_bad_key_reports_the_refusal(self) -> None:
+        from shack.tts_fish import FishSpeaker
+
+        speaker = FishSpeaker(self.dir, "not-a-real-key", "")
+        if not speaker.ok:  # no audio backend in a bare test environment
+            self.skipTest("no audio player available here")
+        speaker._fetch("hello there")
+        self.assertTrue(speaker.last_error)
+        self.assertIn("Fish Audio", speaker.last_error)

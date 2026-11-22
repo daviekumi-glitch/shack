@@ -115,6 +115,10 @@ class ShackAgent:
             enabled=config.voice_out,
             rate=config.tts_rate,
             profile=config.voice_profile,
+            fish_key=getattr(config, "fish_key", ""),
+            fish_voice=getattr(config, "fish_voice", ""),
+            fish_model=getattr(config, "fish_model", "s2.1-pro-free"),
+            cache_dir=str(config.data_dir / "voice-cache"),
         )
         self.mood = MoodEngine()
         self.registry = build_registry()
