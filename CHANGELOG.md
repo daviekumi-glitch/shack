@@ -2,6 +2,17 @@
 
 Every change, in plain language. Newest first.
 
+## 2.3.2 - Rumi's voice, from the Fish library
+
+* Fish Audio's free tier does not allow creating a cloned voice model, and it rejects
+  a clip sent inline as a reference, so cloning your clip is not possible on this key.
+  Instead her default voice is one of the public English Rumi models in Fish's
+  library, chosen because it needs no credit and speaks on the free tier.
+* The chosen voice model id is built into the app. The key is not, so the first run
+  still asks for the Fish key once, with /voicekey.
+* /voiceid swaps her voice for any other Fish model id, including one you clone later
+  if you top up the Fish account.
+
 ## 2.3.1 - no secrets in the build
 
 * No key is compiled into the APK any more, and that is now enforced rather than
