@@ -2,6 +2,17 @@
 
 Every change, in plain language. Newest first.
 
+## 2.3.4 - a dependency floor that is not vulnerable
+
+* requirements.txt asked for requests>=2.31.0. That floor allows versions with three
+  known advisories (PYSEC-2026-1873, PYSEC-2026-1872, PYSEC-2026-2275), the newest
+  fixed in 2.33.0. The floor is now >=2.33.0, which is what the tests were already
+  running against.
+* shack.__version__ still said 2.0.0 while the APK was on 2.3.3. It now tracks the
+  buildozer version, so the package, the APK and the changelog agree.
+* Nothing else changed: Rumi is still the default voice, the voice profiles and the
+  avatar and face assets are untouched.
+
 ## 2.3.3 - the right Rumi
 
 * Her default voice is now "Rumi (KPop Demon Hunters)" from Fish Audio's public
